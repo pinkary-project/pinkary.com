@@ -15,7 +15,7 @@ final readonly class ShowSunsetPage
      */
     public function handle(Request $request, Closure $next): Response
     {
-        if (! app()->environment('production') || $request->is('api/*')) {
+        if (config('app.env') !== 'production' || $request->is('api/*')) {
             return $next($request);
         }
 

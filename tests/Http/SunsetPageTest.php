@@ -5,11 +5,11 @@ declare(strict_types=1);
 use App\Models\User;
 
 afterEach(function (): void {
-    app()->detectEnvironment(fn (): string => 'testing');
+    config(['app.env' => 'testing']);
 });
 
 it('shows the shutdown page for guests on every web path', function (): void {
-    app()->detectEnvironment(fn (): string => 'production');
+    config(['app.env' => 'production']);
 
     foreach (['/', '/about', '/@someone', '/an-old-link', '/anything/nested'] as $path) {
         $this->get($path)
@@ -20,7 +20,7 @@ it('shows the shutdown page for guests on every web path', function (): void {
 });
 
 it('shows the shutdown page to signed-in users', function (): void {
-    app()->detectEnvironment(fn (): string => 'production');
+    config(['app.env' => 'production']);
 
     $this->actingAs(User::factory()->create())
         ->get('/profile')
@@ -29,7 +29,7 @@ it('shows the shutdown page to signed-in users', function (): void {
 });
 
 it('keeps the API available', function (): void {
-    app()->detectEnvironment(fn (): string => 'production');
+    config(['app.env' => 'production']);
 
     $this->getJson('/api/v1/account/github')
         ->assertUnauthorized();
