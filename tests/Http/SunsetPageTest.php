@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 use App\Models\User;
 
+afterEach(function (): void {
+    app()->detectEnvironment(fn (): string => 'testing');
+});
+
 it('shows the shutdown page for guests on every web path', function (): void {
     app()->detectEnvironment(fn (): string => 'production');
 

@@ -8,7 +8,7 @@ use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
-final class ShowSunsetPage
+final readonly class ShowSunsetPage
 {
     /**
      * @param  Closure(Request): Response  $next
