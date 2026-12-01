@@ -29,20 +29,20 @@
     </style>
 </head>
 <body class="min-h-screen bg-[var(--sunset-page)] font-sans text-[var(--sunset-text)] antialiased">
-    <main class="mx-auto flex min-h-screen w-full max-w-3xl flex-col justify-center px-5 py-12 sm:px-8 sm:py-20">
-        <p class="mb-10 w-fit text-2xl font-bold tracking-tight" aria-label="Pinkary">
-            Pinkary<span class="text-[var(--sunset-accent)]">.</span>
-        </p>
+    <main class="mx-auto flex min-h-screen w-full max-w-3xl flex-col justify-center px-5 py-12 sm:px-8 sm:py-16">
+        <div class="mb-10 sm:mb-12">
+            <x-pinkary-logo class="h-9 w-auto sm:h-10" />
+        </div>
 
-        <section class="rounded-2xl border border-[var(--sunset-border)] bg-[var(--sunset-surface)] p-6 shadow-sm sm:p-10">
-            <p class="mb-4 text-sm font-semibold text-[var(--sunset-accent)]">A note to the Pinkary community</p>
-            <h1 class="text-3xl font-bold tracking-tight sm:text-5xl">Pinkary has shut down.</h1>
-            <p class="mt-5 max-w-2xl text-base leading-7 text-[var(--sunset-muted)] sm:text-lg">
-                On December 1, 2026, Pinkary went offline and this page took its place. Posts, profiles, feeds, and data
-                exports are no longer available here.
+        <section>
+            <p class="mb-3 text-sm text-[var(--sunset-muted)]">December 1, 2026</p>
+            <h1 class="max-w-2xl text-3xl font-semibold tracking-tight sm:text-5xl">Pinkary has shut down.</h1>
+            <p class="mt-5 max-w-2xl text-base leading-7 text-[var(--sunset-muted)] sm:text-lg sm:leading-8">
+                Pinkary is now offline. Posts, profiles, feeds, and data exports are no longer available. Thank you to
+                everyone who used the site and helped build it.
             </p>
 
-            <div class="mt-8 flex flex-col gap-3 sm:flex-row">
+            <div class="mt-7 flex flex-col gap-3 sm:flex-row">
                 <a
                     href="https://dev-null.sh"
                     class="inline-flex min-h-12 items-center justify-center rounded-lg bg-pink-500 px-5 py-3 text-sm font-semibold text-white transition hover:bg-pink-600"
@@ -53,9 +53,9 @@
                 >Read the full note</a>
             </div>
 
-            <div class="my-9 border-t border-[var(--sunset-border)]"></div>
+            <div class="my-10 border-t border-[var(--sunset-border)] sm:my-12"></div>
 
-            <div class="grid gap-8 sm:grid-cols-2">
+            <div class="grid gap-8 sm:grid-cols-2 sm:gap-10">
                 <section>
                     <h2 class="text-lg font-semibold">Why Pinkary ended</h2>
                     <p class="mt-2 text-sm leading-6 text-[var(--sunset-muted)]">
@@ -78,7 +78,7 @@
             </div>
         </section>
 
-        <p class="mt-6 text-center text-xs leading-5 text-[var(--sunset-muted)]">
+        <p class="mt-6 text-center text-xs leading-5 text-[var(--sunset-muted)] sm:mt-8">
             This page is planned to stay online through December 2026. Pinkary’s infrastructure is scheduled for removal
             on January 1, 2027.
         </p>
