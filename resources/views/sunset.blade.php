@@ -25,12 +25,16 @@
                 --sunset-muted: #94a3b8;
                 --sunset-accent: #f472b6;
             }
+
+            .sunset-logo svg {
+                filter: brightness(0) invert(1);
+            }
         }
     </style>
 </head>
 <body class="min-h-screen bg-[var(--sunset-page)] font-sans text-[var(--sunset-text)] antialiased">
     <main class="mx-auto flex min-h-screen w-full max-w-3xl flex-col justify-center px-5 py-12 sm:px-8 sm:py-16">
-        <div class="mb-10 sm:mb-12">
+        <div class="sunset-logo mb-10 sm:mb-12">
             <x-pinkary-logo class="h-9 w-auto sm:h-10" />
         </div>
 
