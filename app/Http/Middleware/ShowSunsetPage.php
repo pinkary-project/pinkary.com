@@ -15,7 +15,11 @@ final readonly class ShowSunsetPage
      */
     public function handle(Request $request, Closure $next): Response
     {
-        if (config('app.env') !== 'production' || $request->is('api/*')) {
+        if ($request->is('api/*')) {
+            return $next($request);
+        }
+
+        if (config('app.env') !== 'production' && ! $request->is('__sunset-preview')) {
             return $next($request);
         }
 

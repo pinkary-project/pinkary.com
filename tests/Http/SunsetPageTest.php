@@ -40,3 +40,9 @@ it('leaves non-production web pages unchanged', function (): void {
         ->assertOk()
         ->assertViewIs('about');
 });
+
+it('shows the shutdown page at the non-production preview path', function (): void {
+    $this->get('/__sunset-preview')
+        ->assertOk()
+        ->assertViewIs('sunset');
+});
