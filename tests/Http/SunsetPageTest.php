@@ -1,0 +1,26 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Models\User;
+
+it('shows the shutdown page for guests on every web path', function (): void {
+    foreach (['/', '/about', '/@someone', '/an-old-link', '/anything/nested'] as $path) {
+        $this->get($path)
+            ->assertOk()
+            ->assertViewIs('sunset')
+            ->assertSee('Pinkary has shut down');
+    }
+});
+
+it('shows the shutdown page to signed-in users', function (): void {
+    $this->actingAs(User::factory()->create())
+        ->get('/profile')
+        ->assertOk()
+        ->assertViewIs('sunset');
+});
+
+it('keeps the API available', function (): void {
+    $this->getJson('/api/v1/account/github')
+        ->assertUnauthorized();
+});
