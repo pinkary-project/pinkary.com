@@ -15,12 +15,12 @@ final readonly class ShowSunsetPage
      */
     public function handle(Request $request, Closure $next): Response
     {
-        if ($request->is('api/*')) {
+        if (config('app.env') !== 'production' && ! $request->is('__sunset-preview')) {
             return $next($request);
         }
 
-        if (config('app.env') !== 'production' && ! $request->is('__sunset-preview')) {
-            return $next($request);
+        if ($request->is('api/*')) {
+            return response()->json(['message' => 'Pinkary has shut down.'], Response::HTTP_GONE);
         }
 
         return response()->view('sunset');

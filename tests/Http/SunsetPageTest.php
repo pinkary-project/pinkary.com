@@ -28,9 +28,15 @@ it('shows the shutdown page to signed-in users', function (): void {
         ->assertViewIs('sunset');
 });
 
-it('keeps the API available', function (): void {
+it('returns 410 when the production API is requested', function (): void {
     config(['app.env' => 'production']);
 
+    $this->getJson('/api/v1/account/github')
+        ->assertGone()
+        ->assertExactJson(['message' => 'Pinkary has shut down.']);
+});
+
+it('keeps the API available outside production', function (): void {
     $this->getJson('/api/v1/account/github')
         ->assertUnauthorized();
 });
