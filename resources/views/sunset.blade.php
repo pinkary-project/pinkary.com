@@ -16,6 +16,14 @@
             --sunset-accent: #db2777;
         }
 
+        .sunset-logo svg:first-child {
+            display: none;
+        }
+
+        .sunset-logo svg:last-child {
+            display: block;
+        }
+
         @media (prefers-color-scheme: dark) {
             :root {
                 --sunset-page: #060c18;
@@ -26,8 +34,12 @@
                 --sunset-accent: #f472b6;
             }
 
-            .sunset-logo svg {
-                filter: brightness(0) invert(1);
+            .sunset-logo svg:first-child {
+                display: block;
+            }
+
+            .sunset-logo svg:last-child {
+                display: none;
             }
         }
     </style>
