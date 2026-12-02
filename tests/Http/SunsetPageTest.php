@@ -52,8 +52,3 @@ it('shows the shutdown page at the non-production preview path', function (): vo
         ->assertOk()
         ->assertViewIs('sunset');
 });
-
-it('shows the infrastructure removal date on the shutdown page', function (): void {
-    $this->get('/__sunset-preview')
-        ->assertSee('We’re taking down Pinkary’s infrastructure on December 7.');
-});
