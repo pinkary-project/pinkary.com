@@ -94,10 +94,12 @@
             </div>
         </section>
 
-        <p class="mt-6 text-center text-xs leading-5 text-[var(--sunset-muted)] sm:mt-8">
-            This page is planned to stay online through December 2026. Pinkary’s infrastructure is scheduled for removal
-            on January 1, 2027.
-        </p>
+        @if (now()->greaterThanOrEqualTo('2026-12-07'))
+            <p class="mt-6 text-center text-xs leading-5 text-[var(--sunset-muted)] sm:mt-8">
+                This page is planned to stay online through December 2026. Pinkary’s infrastructure is scheduled for
+                removal on January 1, 2027.
+            </p>
+        @endif
     </main>
 </body>
 </html>
