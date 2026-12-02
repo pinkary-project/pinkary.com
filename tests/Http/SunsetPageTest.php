@@ -53,15 +53,7 @@ it('shows the shutdown page at the non-production preview path', function (): vo
         ->assertViewIs('sunset');
 });
 
-it('shows the infrastructure timeline starting December 7, 2026', function (): void {
-    $this->travelTo('2026-12-06 23:59:59');
-
+it('shows the infrastructure removal date on the shutdown page', function (): void {
     $this->get('/__sunset-preview')
-        ->assertDontSee('This page is planned to stay online through December 2026.');
-
-    $this->travelTo('2026-12-07 00:00:00');
-
-    $this->get('/__sunset-preview')
-        ->assertSee('This page is planned to stay online through December 2026.')
-        ->assertSee('removal on January 1, 2027.');
+        ->assertSee('We’re taking down Pinkary’s infrastructure on December 7.');
 });
