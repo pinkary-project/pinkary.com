@@ -1,1 +1,17 @@
-<a data-navigate-ignore="true" class="text-blue-500 hover:underline hover:text-blue-700 cursor-pointer" target="_blank" href="https://pinkary.com/@nunomaduro">pinkary.com/@nunomaduro</a>
+<a data-navigate-ignore="true" class="text-blue-500 hover:underline hover:text-blue-700 cursor-pointer" target="_blank" href="https://pinkary.com/@nunomaduro">pinkary.com/@nunomaduro</a><div
+    id="link-preview-card"
+    data-url="https://pinkary.com/@nunomaduro"
+    class="group/preview mx-auto mt-2 w-full max-w-full"
+    data-navigate-ignore="true"
+>
+                    <a href="https://pinkary.com/@nunomaduro" target="_blank" rel="noopener noreferrer">
+            <div title="Click to visit: pinkary.com" class="relative w-full overflow-hidden rounded-lg">
+                <img src="https://pinkary.com/storage/avatars/120f8d175fd0146ca0541625b8bd6c742e838632951a7e58dc7fbdc8c2170c4f.png" alt="Nuno Maduro (@nunomaduro) / Pinkary" />
+                <div class="absolute right-0 bottom-0 left-0 w-full bg-pink-800/55 px-2 py-1">
+                    <h3 class="truncate text-xs font-semibold text-white">
+                        Nuno Maduro (@nunomaduro) / Pinkary
+                    </h3>
+                </div>
+            </div>
+        </a>
+    </div>
