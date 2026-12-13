@@ -1,9 +1,5 @@
 <x-app-layout>
-    <x-slot name="title">Notifications</x-slot>
-
-    <div class="flex flex-col items-center justify-center">
-        <div class="min-h-screen w-full max-w-md overflow-hidden px-2 sm:px-0">
-            <livewire:notifications-index />
-        </div>
-    </div>
+    <section class="flex flex-1 flex-col border-x border-b border-slate-200 bg-white/80 dark:border-slate-700/50 dark:bg-[#07101f]/95">
+        <livewire:notifications-index />
+    </section>
 </x-app-layout>

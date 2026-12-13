@@ -8,7 +8,6 @@ use App\Models\User;
 use App\Services\Autocomplete\Result;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\Auth;
 
 final readonly class Mentions extends Type
 {
@@ -35,11 +34,13 @@ final readonly class Mentions extends Type
      *
      * @return Collection<int, Result>
      */
-    public function search(?string $query): Collection
+    public function search(?string $query, ?int $userId = null): Collection
     {
+        $userId ??= auth()->id();
+
         return Collection::make(
             User::query()
-                ->when(Auth::id(), function (Builder $constraint, string|int $id): void {
+                ->when($userId, function (Builder $constraint, string|int $id): void {
                     $user = User::findOrFail($id);
                     $blockedIds = $user->blocks()->pluck('blocked_id');
                     $blockerIds = $user->blockedBy()->pluck('user_id');
@@ -56,7 +57,11 @@ final readonly class Mentions extends Type
                 ->withCount('followers')
                 ->withExists([
                     'followers as is_followed_by_user' => fn (Builder $follower): Builder => $follower
-                        ->where('follower_id', '=', Auth::id()),
+                        ->when(
+                            $userId,
+                            fn (Builder $constraint): Builder => $constraint->where('follower_id', '=', $userId),
+                            fn (Builder $constraint): Builder => $constraint->whereRaw('1 = 0'),
+                        ),
                 ])
                 ->orderByDesc('is_followed_by_user')
                 ->orderByDesc('followers_count')

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Observers;
 
-use App\EventActions\UpdateQuestionHashtags;
+use App\Actions\Questions\UpdateQuestionHashtags;
 use App\Models\Question;
 use App\Models\User;
 use App\Notifications\QuestionAnswered;
@@ -14,25 +14,22 @@ use App\Notifications\UserMentioned;
 final readonly class QuestionObserver
 {
     /**
+     * Create a new observer instance.
+     */
+    public function __construct(
+        private UpdateQuestionHashtags $updateQuestionHashtags,
+    ) {}
+
+    /**
      * Handle the question "created" event.
      */
     public function created(Question $question): void
     {
-        if ($question->isSharedUpdate()) {
-            if ($question->parent_id !== null) {
-                $question->loadMissing('parent.to');
-                if ($question->parent?->to_id !== $question->to_id) {
-                    $question->parent?->to->notify(new QuestionCreated($question));
-                }
-            }
-
-            $question->mentions()->each->notify(new UserMentioned($question));
-        } else {
-            $question->loadMissing('to');
-            $question->to->notify(new QuestionCreated($question));
+        if (! $question->requires_approval) {
+            $this->notifyCreated($question);
         }
 
-        (new UpdateQuestionHashtags($question))->handle();
+        $this->updateQuestionHashtags->handle($question);
     }
 
     /**
@@ -48,24 +45,31 @@ final readonly class QuestionObserver
             return;
         }
 
+        if ($question->wasChanged('requires_approval') && ! $question->requires_approval) {
+            if ($question->isSharedUpdate()) {
+                $this->notifyCreated($question);
+            } elseif ($question->answer !== null) {
+                $this->notifyAnswered($question);
+            }
+        }
+
         if ($question->answer !== null) {
             $question->to->notifications()->whereJsonContains('data->question_id', $question->id)->delete();
         }
 
         if ($question->isDirty(['answer', 'content'])) {
-            (new UpdateQuestionHashtags($question))->handle();
+            $this->updateQuestionHashtags->handle($question);
         }
 
         if ($question->isDirty('answer') === false) {
             return;
         }
 
-        if ($question->from->id === $question->to->id) {
+        if ($question->requires_approval) {
             return;
         }
 
-        $question->from->notify(new QuestionAnswered($question));
-        $question->mentions()->each->notify(new UserMentioned($question));
+        $this->notifyAnswered($question);
     }
 
     /**
@@ -80,12 +84,49 @@ final readonly class QuestionObserver
             $user->notifications()->whereJsonContains('data->question_id', $question->id)->delete();
         });
 
-        $question->loadMissing(['children', 'descendants']);
+        $question->loadMissing(['children', 'descendants', 'reposts']);
+
+        $question->reposts->each->delete();
 
         $question->children->each->delete();
 
         $question->descendants->each->delete();
 
         $question->hashtags()->detach();
+    }
+
+    /**
+     * Notify the question author and mentioned users that the question was answered.
+     */
+    private function notifyAnswered(Question $question): void
+    {
+        if ($question->from->id === $question->to->id) {
+            return;
+        }
+
+        $question->from->notify(new QuestionAnswered($question));
+        $question->mentions()->each->notify(new UserMentioned($question));
+    }
+
+    /**
+     * Notify the recipient and mentioned users that the question was created.
+     */
+    private function notifyCreated(Question $question): void
+    {
+        if ($question->isSharedUpdate()) {
+            if ($question->parent_id !== null) {
+                $question->loadMissing('parent.to');
+                if ($question->parent?->to_id !== $question->to_id) {
+                    $question->parent?->to->notify(new QuestionCreated($question));
+                }
+            }
+
+            $question->mentions()->each->notify(new UserMentioned($question));
+
+            return;
+        }
+
+        $question->loadMissing('to');
+        $question->to->notify(new QuestionCreated($question));
     }
 }

@@ -9,7 +9,7 @@ use App\Models\User;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 
-test('displays bookmarks', function () {
+test('displays bookmarks', function (): void {
     $user = User::factory()->create();
 
     Question::factory()
@@ -42,7 +42,22 @@ test('displays bookmarks', function () {
         ]);
 });
 
-test('refresh', function () {
+test('does not display posts awaiting approval', function (): void {
+    $user = User::factory()->create();
+    $author = User::factory()->create();
+    $question = Question::factory()->sharedUpdate()->create([
+        'from_id' => $author->id,
+        'to_id' => $author->id,
+        'answer' => 'Pending post content',
+        'requires_approval' => true,
+    ]);
+
+    Bookmark::factory()->for($user)->for($question)->create();
+
+    Livewire::actingAs($user)->test(Index::class)->assertDontSee('Pending post content');
+});
+
+test('refresh', function (): void {
     $user = User::factory()->create();
 
     Question::factory()
@@ -61,7 +76,7 @@ test('refresh', function () {
     $component->assertDontSee('Some Question');
 });
 
-test('load more', function () {
+test('load more', function (): void {
     $user = User::factory()->create();
 
     Question::factory(120)->create();

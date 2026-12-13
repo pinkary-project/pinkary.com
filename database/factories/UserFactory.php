@@ -59,4 +59,26 @@ final class UserFactory extends Factory
             'email_verified_at' => null,
         ]);
     }
+
+    /**
+     * Indicate that the user is an admin.
+     */
+    public function admin(): static
+    {
+        return $this->state(fn (array $attributes): array => [
+            'email' => 'enunomaduro@gmail.com',
+        ]);
+    }
+
+    /**
+     * Indicate that the user has followers.
+     */
+    public function hasFollowers(int $count = 1): static
+    {
+        return $this->afterCreating(function (User $user) use ($count): void {
+            $followers = User::factory()->count($count)->create();
+
+            $user->followers()->attach($followers->modelKeys());
+        });
+    }
 }

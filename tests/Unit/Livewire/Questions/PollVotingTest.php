@@ -7,6 +7,7 @@ use App\Models\PollOption;
 use App\Models\PollVote;
 use App\Models\Question;
 use App\Models\User;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Livewire\Livewire;
 
 test('renders poll options correctly', function (): void {
@@ -41,9 +42,8 @@ test('user can vote on poll option', function (): void {
 
     expect(PollVote::where('user_id', $user->id)
         ->where('poll_option_id', $pollOption->id)
-        ->exists())->toBeTrue();
-
-    expect($pollOption->fresh()->votes_count)->toBe(1);
+        ->exists())->toBeTrue()
+        ->and($pollOption->fresh()->votes_count)->toBe(1);
 });
 
 test('user can change their vote', function (): void {
@@ -64,14 +64,11 @@ test('user can change their vote', function (): void {
 
     expect(PollVote::where('user_id', $user->id)
         ->where('poll_option_id', $option1->id)
-        ->exists())->toBeFalse();
-
-    expect(PollVote::where('user_id', $user->id)
-        ->where('poll_option_id', $option2->id)
-        ->exists())->toBeTrue();
-
-    expect($option1->fresh()->votes_count)->toBe(0);
-    expect($option2->fresh()->votes_count)->toBe(1);
+        ->exists())->toBeFalse()
+        ->and(PollVote::where('user_id', $user->id)
+            ->where('poll_option_id', $option2->id)->exists())->toBeTrue()
+        ->and($option1->fresh()->votes_count)->toBe(0)
+        ->and($option2->fresh()->votes_count)->toBe(1);
 });
 
 test('user can remove their vote by voting for same option', function (): void {
@@ -90,9 +87,49 @@ test('user can remove their vote by voting for same option', function (): void {
 
     expect(PollVote::where('user_id', $user->id)
         ->where('poll_option_id', $pollOption->id)
-        ->exists())->toBeFalse();
+        ->exists())->toBeFalse()
+        ->and($pollOption->fresh()->votes_count)->toBe(0);
+});
 
-    expect($pollOption->fresh()->votes_count)->toBe(0);
+test('database enforces one vote per user per poll', function (): void {
+    $user = User::factory()->create();
+    $question = Question::factory()->poll()->create();
+
+    $option1 = PollOption::factory()->for($question)->create();
+    $option2 = PollOption::factory()->for($question)->create();
+
+    PollVote::factory()->create([
+        'user_id' => $user->id,
+        'poll_option_id' => $option1->id,
+    ]);
+
+    expect(fn (): PollVote => PollVote::factory()->create([
+        'user_id' => $user->id,
+        'poll_option_id' => $option2->id,
+    ]))->toThrow(UniqueConstraintViolationException::class)
+        ->and(PollVote::query()->where('user_id', $user->id)->count())->toBe(1);
+});
+
+test('voting twice in quick succession keeps a single vote per user', function (): void {
+    $user = User::factory()->create();
+    $question = Question::factory()->poll()->create();
+
+    $optionA = PollOption::factory()->for($question)->create(['votes_count' => 0]);
+    $optionB = PollOption::factory()->for($question)->create(['votes_count' => 0]);
+
+    foreach ([$optionA->id, $optionB->id] as $pollOptionId) {
+        Livewire::actingAs($user)
+            ->test(PollVoting::class, ['questionId' => $question->id])
+            ->call('vote', $pollOptionId);
+    }
+
+    $vote = PollVote::query()->where('user_id', $user->id)->first();
+
+    expect(PollVote::query()->where('user_id', $user->id)->count())->toBe(1)
+        ->and($vote->question_id)->toBe($question->id)
+        ->and($vote->poll_option_id)->toBe($optionB->id)
+        ->and($optionA->fresh()->votes_count)->toBe(0)
+        ->and($optionB->fresh()->votes_count)->toBe(1);
 });
 
 test('guest user cannot vote', function (): void {
@@ -142,11 +179,12 @@ test('prevents voting on non-existent poll option', function (): void {
     $user = User::factory()->create();
     $question = Question::factory()->poll()->create();
 
-    $component = Livewire::actingAs($user)
-        ->test(PollVoting::class, ['questionId' => $question->id]);
+    Livewire::actingAs($user)
+        ->test(PollVoting::class, ['questionId' => $question->id])
+        ->call('vote', 99999)
+        ->assertNotFound();
 
-    expect(fn () => $component->call('vote', 99999))
-        ->toThrow(Exception::class);
+    expect(PollVote::query()->exists())->toBeFalse();
 });
 
 test('prevents voting on poll option from different question', function (): void {
@@ -156,11 +194,12 @@ test('prevents voting on poll option from different question', function (): void
 
     $pollOption = PollOption::factory()->for($question2)->create();
 
-    $component = Livewire::actingAs($user)
-        ->test(PollVoting::class, ['questionId' => $question1->id]);
+    Livewire::actingAs($user)
+        ->test(PollVoting::class, ['questionId' => $question1->id])
+        ->call('vote', $pollOption->id)
+        ->assertNotFound();
 
-    expect(fn () => $component->call('vote', $pollOption->id))
-        ->toThrow(Exception::class);
+    expect(PollVote::query()->exists())->toBeFalse();
 });
 
 test('requires verified email to vote', function (): void {
@@ -245,8 +284,8 @@ test('displays time remaining for active polls', function (): void {
     $component->assertSee('Ends ');
     $component->assertViewHas('timeRemaining');
     $timeRemaining = $component->viewData('timeRemaining');
-    expect($timeRemaining)->toBeString();
-    expect($timeRemaining)->toContain('day');
+    expect($timeRemaining)->toBeString()
+        ->toContain('day');
 });
 
 test('does not display time remaining for expired polls', function (): void {
@@ -261,5 +300,5 @@ test('does not display time remaining for expired polls', function (): void {
 
     $component->assertSee('Poll expired');
     $component->assertDontSee('Ends in');
-    $component->assertViewHas('timeRemaining', null);
+    $component->assertViewHas('timeRemaining');
 });

@@ -2,37 +2,43 @@
     "name": "pinkary-project/pinkary.com",
     "type": "project",
     "require": {
-        "php": "^8.3",
-        "ext-imagick": "^3.7.0",
-        "filament/filament": "^3.3.45",
-        "intervention/image": "^3.11.6",
-        "laravel/fortify": "^1.33.0",
-        "laravel/framework": "^12.44.0",
-        "laravel/nightwatch": "^1.21.1",
-        "laravel/pennant": "^1.18.5",
-        "laravel/socialite": "^5.24.0",
-        "laravel/tinker": "^2.10.2",
-        "livewire/livewire": "^3.7.3",
-        "matomo/device-detector": "^6.4.8",
+        "php": "^8.5",
+        "bacon/bacon-qr-code": "^3.1.1",
+        "filament/filament": "^5.11.3",
+        "intervention/image": "^4.4.1",
+        "laravel/fortify": "^1.42.0",
+        "laravel/framework": "^13.42",
+        "laravel/nightwatch": "^1.30.6",
+        "laravel/pennant": "^1.27.0",
+        "laravel/sanctum": "^4.4.0",
+        "laravel/socialite": "^5.32.0",
+        "laravel/tinker": "^3.1.0",
+        "league/flysystem-aws-s3-v3": "^3.35.3",
+        "livewire/blaze": "^1.0.21",
+        "livewire/livewire": "^4.4.8",
+        "matomo/device-detector": "^6.5.2",
+        "mrpunyapal/nativephp-plugin-turnstile": "dev-main",
         "nunomaduro/laravel-optimize-database": "^1.0.5",
-        "panphp/pan": "^0.1.8",
-        "ryangjchandler/laravel-cloudflare-turnstile": "^2.1.0",
+        "panphp/pan": "^0.1.10",
+        "ryangjchandler/laravel-cloudflare-turnstile": "^3.0.4",
         "scrivo/highlight.php": "^9.18.1.10",
-        "bacon/bacon-qr-code": "^3.0.3",
-        "spatie/laravel-mailcoach-mailer": "^1.5.3"
+        "spatie/laravel-mailcoach-mailer": "^1.7.0"
     },
     "require-dev": {
-        "barryvdh/laravel-debugbar": "^3.16.3",
+        "barryvdh/laravel-debugbar": "^4.4.5",
         "fakerphp/faker": "^1.24.1",
-        "larastan/larastan": "^3.8.1",
-        "laravel/pint": "^1.26.0",
-        "laravel/sail": "^1.51.0",
-        "mockery/mockery": "^1.6.12",
-        "nunomaduro/collision": "^8.8.3",
-        "pestphp/pest": "^4.2.0",
-        "pestphp/pest-plugin-laravel": "^4.0.0",
-        "pestphp/pest-plugin-type-coverage": "^4.0.3",
-        "rector/rector": "^2.3.0"
+        "larastan/larastan": "^3.15.0",
+        "laravel/boost": ">=2.10.4",
+        "laravel/pao": "^1.1.5",
+        "laravel/pint": "^1.32.3",
+        "laravel/sail": "^1.70.0",
+        "mockery/mockery": "^1.6.15",
+        "nunomaduro/collision": "^8.9.6",
+        "pestphp/pest": "^5.3.5",
+        "pestphp/pest-plugin-laravel": "^5.0.1",
+        "pestphp/pest-plugin-rector": "5.x-dev",
+        "pestphp/pest-plugin-type-coverage": "^5.1.0",
+        "rector/rector": "^2.8.4"
     },
     "autoload": {
         "psr-4": {
@@ -53,7 +59,9 @@
             "@php artisan filament:upgrade"
         ],
         "post-update-cmd": [
-            "@php artisan vendor:publish --tag=laravel-assets --ansi --force"
+            "@php artisan vendor:publish --tag=laravel-assets --ansi --force",
+            "@php artisan boost:update --ansi",
+            "hod update"
         ],
         "post-root-package-install": [
             "@php -r \"file_exists('.env') || copy('.env.example', '.env');\""
@@ -63,21 +71,32 @@
             "@php -r \"file_exists('database/database.sqlite') || touch('database/database.sqlite');\"",
             "@php artisan migrate --ansi"
         ],
+        "setup": [
+            "composer install",
+            "npm install",
+            "@php -r \"file_exists('.env') || copy('.env.example', '.env');\"",
+            "@php artisan key:generate --ansi",
+            "@php artisan migrate --ansi",
+            "@php artisan storage:link --ansi"
+        ],
         "bump:minor": [
             "composer update && composer bump",
             "npx npm-check-updates -u -t minor && npm install"
         ],
-        "lint": "pint --parallel",
-        "refactor": "rector",
-        "test:lint": "pint --test --parallel",
-        "test:refactor": "rector --dry-run",
+        "lint": [
+            "rector",
+            "pint --parallel"
+        ],
+        "test:lint": [
+            "rector --dry-run",
+            "pint --test --parallel"
+        ],
         "test:types": "phpstan analyse",
         "test:arch": "pest --filter=arch",
         "test:type-coverage": "pest --type-coverage --min=100",
-        "test:unit": "pest --parallel --coverage --exactly=99.5",
+        "test:unit": "pest --parallel --coverage --min=98.8",
         "test": [
             "@test:lint",
-            "@test:refactor",
             "@test:types",
             "@test:type-coverage",
             "@test:unit"

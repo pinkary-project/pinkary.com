@@ -5,9 +5,10 @@ declare(strict_types=1);
 namespace App\Queries\Feeds;
 
 use App\Models\Question;
+use App\Models\Repost;
+use App\Models\Scopes\WhereNotModerated;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
 
 final readonly class RecentQuestionsFeed
 {
@@ -25,11 +26,11 @@ final readonly class RecentQuestionsFeed
      */
     public function builder(): Builder
     {
-        return Question::query()
-            ->select('id')
+        $questions = Question::query()
+            ->selectRaw('questions.id as question_id')
+            ->selectRaw('NULL as repost_id, NULL as reposted_by_id')
             ->whereNotNull('answer')
-            ->where('is_ignored', false)
-            ->where('is_reported', false)
+            ->tap(new WhereNotModerated)
             ->when(Auth::check(), function (Builder $query): void {
                 /** @var \App\Models\User $user */
                 $user = Auth::user();
@@ -39,20 +40,53 @@ final readonly class RecentQuestionsFeed
 
                 $query->whereNotIn('to_id', $excludedIds)
                     ->whereNotIn('from_id', $excludedIds);
-            })
-            ->when($this->hashtag, function (Builder $query): void {
-                $query->whereHas('hashtags', function (Builder $query): void {
-                    $query
+            });
+
+        if ($this->hashtag !== null && $this->hashtag !== '') {
+            return $questions
+                ->select('questions.id', 'questions.root_id', 'questions.parent_id', 'questions.pinned')
+                ->selectRaw('NULL as repost_id, NULL as reposted_by_id, questions.updated_at as feed_at')
+                ->whereHas('hashtags', function (Builder $query): void {
                     // using 'like' for this query (with no wildcards) will
                     // result in a case-insensitive lookup from sqlite,
                     // which is what we want.
+                    $query
                         ->where('name', 'like', $this->hashtag);
-                })->orderByDesc('updated_at');
-            }, function (Builder $query): void {
-                $query->addSelect('root_id', 'parent_id')
-                    ->with('root.to:username,id', 'root:id,to_id', 'parent:id,parent_id')
-                    ->groupBy(DB::Raw('IFNULL(root_id, id)'))
-                    ->orderByDesc(DB::raw('MAX(`updated_at`)'));
-            });
+                })
+                ->with('root.to:username,id', 'root:id,to_id', 'parent:id,parent_id')
+                ->orderByDesc('questions.updated_at')
+                ->orderByDesc('questions.id');
+        }
+
+        $latestQuestions = Question::query()
+            ->selectRaw('id as latest_id, updated_at as last_update')
+            ->selectRaw('ROW_NUMBER() OVER (PARTITION BY COALESCE(root_id, id) ORDER BY updated_at DESC, id DESC) as thread_rank')
+            ->whereNotNull('answer')
+            ->tap(new WhereNotModerated);
+
+        $questions
+            ->joinSub(
+                $latestQuestions,
+                'grouped_questions',
+                'questions.id',
+                '=',
+                'grouped_questions.latest_id',
+            )
+            ->where('grouped_questions.thread_rank', 1)
+            ->selectRaw('grouped_questions.last_update as feed_at');
+
+        $reposts = Repost::query()
+            ->join('questions', 'questions.id', '=', 'reposts.question_id')
+            ->selectRaw('questions.id as question_id')
+            ->selectRaw('reposts.id as repost_id, reposts.user_id as reposted_by_id, reposts.created_at as feed_at')
+            ->whereNotNull('questions.answer')
+            ->where('questions.is_ignored', false)
+            ->where('questions.is_reported', false)
+            ->where('questions.requires_approval', false);
+
+        return new FeedItems()->merge($questions, $reposts)
+            ->with('root.to:username,id', 'root:id,to_id', 'parent:id,parent_id')
+            ->orderByDesc('feed_items.feed_at')
+            ->orderByDesc('questions.id');
     }
 }

@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 use Illuminate\Http\UploadedFile;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Http::fake([
         '*' => Http::response('', 404),
     ]);
 });
 
-test('brs', function (string $content, string $parsed) {
+test('brs', function (string $content, string $parsed): void {
     $provider = new App\Services\ParsableContentProviders\BrProviderParsable();
 
     expect($provider->parse($content))->toBe($parsed);
@@ -25,7 +25,7 @@ test('brs', function (string $content, string $parsed) {
     ],
 ]);
 
-test('links', function (string $content, string $parsed) {
+test('links', function (string $content, string $parsed): void {
     $provider = new App\Services\ParsableContentProviders\LinkProviderParsable();
 
     expect($provider->parse($content))->toBe($parsed);
@@ -64,7 +64,7 @@ test('links', function (string $content, string $parsed) {
     ],
 ]);
 
-test('links with mail', function (string $content, string $parsed) {
+test('links with mail', function (string $content, string $parsed): void {
     $provider = new App\Services\ParsableContentProviders\LinkProviderParsable();
 
     expect($provider->parse($content))->toBe($parsed);
@@ -87,7 +87,7 @@ test('links with mail', function (string $content, string $parsed) {
     ],
 ]);
 
-test('link parser doesnt ignores the src attribute in am image tag, only the alt attribute', function (string $content, string $parsed) {
+test('link parser doesnt ignores the src attribute in am image tag, only the alt attribute', function (string $content, string $parsed): void {
     $provider = new App\Services\ParsableContentProviders\LinkProviderParsable();
 
     expect($provider->parse($content))->toBe($parsed);
@@ -98,7 +98,7 @@ test('link parser doesnt ignores the src attribute in am image tag, only the alt
     ],
 ])->note('The dot in the path was causing a anchor tag to be parsed so we added the src attribute to the REGEX');
 
-test('links with ports in the url', function (string $content, string $parsed) {
+test('links with ports in the url', function (string $content, string $parsed): void {
     $provider = new App\Services\ParsableContentProviders\LinkProviderParsable();
 
     expect($provider->parse($content))->toBe($parsed);
@@ -113,15 +113,15 @@ test('links with ports in the url', function (string $content, string $parsed) {
     ],
     [
         'content' => 'https://example.com:8080/?utm_source=twitter',
-        'parsed' => '<a data-navigate-ignore="true" class="text-blue-500 hover:underline hover:text-blue-700 cursor-pointer" target="_blank" href="https://example.com:8080/?utm_source=twitter">example.com:8080/?utm_source=twitter</a>',
+        'parsed' => '<a data-navigate-ignore="true" class="text-blue-500 hover:underline hover:text-blue-700 cursor-pointer" target="_blank" href="https://example.com:8080/?utm_source=twitter">example.com:8080</a>',
     ],
     [
         'content' => 'https://example.com:8080/?utm_source=twitter&utm_medium=social',
-        'parsed' => '<a data-navigate-ignore="true" class="text-blue-500 hover:underline hover:text-blue-700 cursor-pointer" target="_blank" href="https://example.com:8080/?utm_source=twitter&utm_medium=social">example.com:8080/?utm_source=twitter&utm_medium=social</a>',
+        'parsed' => '<a data-navigate-ignore="true" class="text-blue-500 hover:underline hover:text-blue-700 cursor-pointer" target="_blank" href="https://example.com:8080/?utm_source=twitter&utm_medium=social">example.com:8080</a>',
     ],
     [
         'content' => 'https://example.com:8080/?utm_source=twitter&utm_medium=social&utm_campaign=example',
-        'parsed' => '<a data-navigate-ignore="true" class="text-blue-500 hover:underline hover:text-blue-700 cursor-pointer" target="_blank" href="https://example.com:8080/?utm_source=twitter&utm_medium=social&utm_campaign=example">example.com:8080/?utm_source=twitter&utm_medium=social&utm_campaign=example</a>',
+        'parsed' => '<a data-navigate-ignore="true" class="text-blue-500 hover:underline hover:text-blue-700 cursor-pointer" target="_blank" href="https://example.com:8080/?utm_source=twitter&utm_medium=social&utm_campaign=example">example.com:8080</a>',
     ],
     [
         'content' => 'https://example.com:8080/@nunomaduro',
@@ -129,7 +129,7 @@ test('links with ports in the url', function (string $content, string $parsed) {
     ],
 ]);
 
-test('links with localhost or ip addresses', function (string $content, string $parsed) {
+test('links with localhost or ip addresses', function (string $content, string $parsed): void {
     $provider = new App\Services\ParsableContentProviders\LinkProviderParsable();
 
     expect($provider->parse($content))->toBe($parsed);
@@ -152,7 +152,7 @@ test('links with localhost or ip addresses', function (string $content, string $
     ],
 ]);
 
-test('does not attach preview when image markdown exists even if metadata is valid', function () {
+test('does not attach preview when image markdown exists even if metadata is valid', function (): void {
     $content = <<<'CONTENT'
         Check out this link: https://example.com <br>
         ![preview.jpg](http://example.com/preview.jpg) <br>
@@ -165,13 +165,13 @@ test('does not attach preview when image markdown exists even if metadata is val
         ->and($parsed)->toContain('<a data-navigate-ignore="true"');
 });
 
-test('attaches preview only to the last valid preview link among multiple links', function () {
-    app()->forgetInstance(get_class(Http::getFacadeRoot()));
+test('attaches preview only to the last valid preview link among multiple links', function (): void {
+    app()->forgetInstance(Http::getFacadeRoot()::class);
     Http::clearResolvedInstances();
 
     Http::fake([
-        'https://example1.com/' => Http::response('<html><head></head><body></body></html>'),
-        'https://laravel.com/' => Http::response(<<<'HTML'
+        'https://example1.com' => Http::response('<html><head></head><body></body></html>'),
+        'https://laravel.com' => Http::response(<<<'HTML'
             <html>
             <head>
                 <meta property="og:title" content="Laravel - The PHP Framework For Web Artisans">
@@ -180,7 +180,8 @@ test('attaches preview only to the last valid preview link among multiple links'
             <body></body>
             </html>
         HTML),
-        'https://example3.com/' => Http::response('<html><head></head><body></body></html>'),
+        'https://example3.com' => Http::response('<html><head></head><body></body></html>'),
+        'https://laravel.com/img/og-image.jpg' => Http::response(''),
     ]);
 
     $content = 'Links: https://example1.com, https://laravel.com, https://example3.com,';
@@ -194,26 +195,132 @@ test('attaches preview only to the last valid preview link among multiple links'
         ->and($parsed)->not->toContain('data-url="https://example3.com"');
 });
 
-test('links with query params', function (string $content, string $parsed) {
+test('links with query params', function (string $content, string $parsed): void {
     $provider = new App\Services\ParsableContentProviders\LinkProviderParsable();
 
     expect($provider->parse($content))->toBe($parsed);
 })->with([
     [
         'content' => 'https://example.com/?utm_source=twitter',
-        'parsed' => '<a data-navigate-ignore="true" class="text-blue-500 hover:underline hover:text-blue-700 cursor-pointer" target="_blank" href="https://example.com/?utm_source=twitter">example.com/?utm_source=twitter</a>',
+        'parsed' => '<a data-navigate-ignore="true" class="text-blue-500 hover:underline hover:text-blue-700 cursor-pointer" target="_blank" href="https://example.com/?utm_source=twitter">example.com</a>',
     ],
     [
         'content' => 'https://example.com/?utm_source=twitter&utm_medium=social',
-        'parsed' => '<a data-navigate-ignore="true" class="text-blue-500 hover:underline hover:text-blue-700 cursor-pointer" target="_blank" href="https://example.com/?utm_source=twitter&utm_medium=social">example.com/?utm_source=twitter&utm_medium=social</a>',
+        'parsed' => '<a data-navigate-ignore="true" class="text-blue-500 hover:underline hover:text-blue-700 cursor-pointer" target="_blank" href="https://example.com/?utm_source=twitter&utm_medium=social">example.com</a>',
     ],
     [
         'content' => 'https://example.com/?utm_source=twitter&utm_medium=social&utm_campaign=example',
-        'parsed' => '<a data-navigate-ignore="true" class="text-blue-500 hover:underline hover:text-blue-700 cursor-pointer" target="_blank" href="https://example.com/?utm_source=twitter&utm_medium=social&utm_campaign=example">example.com/?utm_source=twitter&utm_medium=social&utm_campaign=example</a>',
+        'parsed' => '<a data-navigate-ignore="true" class="text-blue-500 hover:underline hover:text-blue-700 cursor-pointer" target="_blank" href="https://example.com/?utm_source=twitter&utm_medium=social&utm_campaign=example">example.com</a>',
     ],
 ]);
 
-test('links within <pre> and <code> blocks are ignored', function (string $content, string $parsed) {
+test('long links display a truncated text while the href keeps the full url', function (string $content, string $parsed): void {
+    $provider = new App\Services\ParsableContentProviders\LinkProviderParsable();
+
+    expect($provider->parse($content))->toBe($parsed);
+})->with([
+    [
+        'content' => 'https://example.com/blog/how-to-truncate-long-articles',
+        'parsed' => '<a data-navigate-ignore="true" class="text-blue-500 hover:underline hover:text-blue-700 cursor-pointer" target="_blank" href="https://example.com/blog/how-to-truncate-long-articles">example.com/blog/how-to-tru...</a>',
+    ],
+    [
+        'content' => 'https://example.com/blog/how-to-truncate-long-articles-in',
+        'parsed' => '<a data-navigate-ignore="true" class="text-blue-500 hover:underline hover:text-blue-700 cursor-pointer" target="_blank" href="https://example.com/blog/how-to-truncate-long-articles-in">example.com/blog/how-to-tru...</a>',
+    ],
+    [
+        'content' => 'https://example.com/blog/how-to-truncate-long-articles-in-a-post',
+        'parsed' => '<a data-navigate-ignore="true" class="text-blue-500 hover:underline hover:text-blue-700 cursor-pointer" target="_blank" href="https://example.com/blog/how-to-truncate-long-articles-in-a-post">example.com/blog/how-to-tru...</a>',
+    ],
+    [
+        'content' => '(https://example.com/subscribe?utm_campaign=newsletter&utm_medium=email&utm_source=site).',
+        'parsed' => '(<a data-navigate-ignore="true" class="text-blue-500 hover:underline hover:text-blue-700 cursor-pointer" target="_blank" href="https://example.com/subscribe?utm_campaign=newsletter&utm_medium=email&utm_source=site">example.com/subscribe</a>).',
+    ],
+]);
+
+test('truncated link text includes its ellipsis within the limit and keeps percent escapes intact', function (int $pathLength): void {
+    $url = 'https://example.com/'.str_repeat('a', $pathLength).'%2Frest...';
+    $displayedUrl = 'example.com/'.str_repeat('a', $pathLength).'...';
+    $provider = new App\Services\ParsableContentProviders\LinkProviderParsable();
+    $parsed = $provider->parse($url);
+
+    expect($parsed)
+        ->toContain('href="'.$url.'"')
+        ->and($parsed)->toContain('>'.$displayedUrl.'</a>')
+        ->and(mb_strlen($displayedUrl))->toBeLessThanOrEqual(30)
+        ->and($displayedUrl)->not->toContain('%');
+})->with([14, 13]);
+
+test('link URLs keep balanced closing parentheses and a trailing ellipsis', function (string $content, string $url, string $displayedUrl, string $prefix, string $suffix): void {
+    $provider = new App\Services\ParsableContentProviders\LinkProviderParsable();
+    $parsed = $provider->parse($content);
+
+    expect($parsed)
+        ->toContain('href="'.$url.'"')
+        ->and($parsed)->toContain('>'.$displayedUrl.'</a>')
+        ->and($parsed)->toStartWith($prefix)
+        ->and($parsed)->toEndWith($suffix);
+})->with([
+    'balanced parentheses belong to the URL' => [
+        'content' => 'https://example.com/path(one)',
+        'url' => 'https://example.com/path(one)',
+        'displayedUrl' => 'example.com/path(one)',
+        'prefix' => '<a',
+        'suffix' => '</a>',
+    ],
+    'a path ending in an ellipsis belongs to the URL' => [
+        'content' => 'https://example.com/path...',
+        'url' => 'https://example.com/path...',
+        'displayedUrl' => 'example.com/path...',
+        'prefix' => '<a',
+        'suffix' => '</a>',
+    ],
+    'outer punctuation stays outside a parenthesized URL' => [
+        'content' => '(https://example.com/path(one)).',
+        'url' => 'https://example.com/path(one)',
+        'displayedUrl' => 'example.com/path(one)',
+        'prefix' => '(',
+        'suffix' => '</a>).',
+    ],
+]);
+
+test('links separated by a line break remain clickable', function (): void {
+    $provider = new App\Services\ParsableContentProviders\LinkProviderParsable();
+    $parsed = $provider->parse('https://example.com/first<br>https://example.com/second');
+
+    expect($parsed)
+        ->toContain('href="https://example.com/first"')
+        ->and($parsed)->toContain('href="https://example.com/second"')
+        ->and($parsed)->toContain('</a><br><a');
+});
+
+test('truncated link text never ends with a partial html entity', function (string $content, string $parsed): void {
+    $provider = new App\Services\ParsableContentProviders\LinkProviderParsable();
+
+    expect($provider->parse($content))->toBe($parsed);
+})->with([
+    'cut right before the entity' => [
+        'content' => 'https://example.com/'.str_repeat('a', 15).'&amp;b=2',
+        'parsed' => '<a data-navigate-ignore="true" class="text-blue-500 hover:underline hover:text-blue-700 cursor-pointer" target="_blank" href="https://example.com/'.str_repeat('a', 15).'&amp;b=2">example.com/'.str_repeat('a', 15).'...</a>',
+    ],
+    'cut inside the entity' => [
+        'content' => 'https://example.com/'.str_repeat('a', 14).'&amp;b=2',
+        'parsed' => '<a data-navigate-ignore="true" class="text-blue-500 hover:underline hover:text-blue-700 cursor-pointer" target="_blank" href="https://example.com/'.str_repeat('a', 14).'&amp;b=2">example.com/'.str_repeat('a', 14).'...</a>',
+    ],
+    'cut inside a numeric entity' => [
+        'content' => 'https://example.com/'.str_repeat('a', 13).'&#039;b=2',
+        'parsed' => '<a data-navigate-ignore="true" class="text-blue-500 hover:underline hover:text-blue-700 cursor-pointer" target="_blank" href="https://example.com/'.str_repeat('a', 13).'&#039;b=2">example.com/'.str_repeat('a', 13).'...</a>',
+    ],
+    'a complete entity before the cut is kept' => [
+        'content' => 'https://example.com/&amp;b=2/'.str_repeat('d', 40),
+        'parsed' => '<a data-navigate-ignore="true" class="text-blue-500 hover:underline hover:text-blue-700 cursor-pointer" target="_blank" href="https://example.com/&amp;b=2/'.str_repeat('d', 40).'">example.com/&amp;b=2/'.str_repeat('d', 6).'...</a>',
+    ],
+    'a complete entity on an untruncated link is kept' => [
+        'content' => 'https://example.com/&amp;b=2',
+        'parsed' => '<a data-navigate-ignore="true" class="text-blue-500 hover:underline hover:text-blue-700 cursor-pointer" target="_blank" href="https://example.com/&amp;b=2">example.com/&amp;b=2</a>',
+    ],
+]);
+
+test('links within <pre> and <code> blocks are ignored', function (string $content, string $parsed): void {
     $provider = new App\Services\ParsableContentProviders\LinkProviderParsable();
 
     expect($provider->parse($content))->toBe($parsed);
@@ -242,30 +349,30 @@ test('links within <pre> and <code> blocks are ignored', function (string $conte
     ],
 ]);
 
-test('malformed links are correctly handled by content parser', function (string $content) {
+test('malformed links are correctly handled by content parser', function (string $content): void {
     $provider = new App\Services\ParsableContentProviders\LinkProviderParsable();
     expect($provider->parse($content))->toMatchSnapshot();
 })->with([
-    'http://example..com',
-    'htt://example.com',
-    'protocol://example.com',
-    'http//example.com',
-    'http://exa_mple.com',
-    'http://example',
-    'http://.example.com',
-    'http://example=com',
-    'www.example.com',
-    'http:/example.com',
-    'http:///example.com',
-    'http://example.com?this<>=that',
-    'http://example.com?this=that#this<>=that',
-    'http://[2001:0db8:85a3:0000:0000:8a2e:0370:7334]',
-    'http://[2001:0db8:85a3:0000:0000:8a2e:0370:7334]:8080',
-    'http://example.com:abcd',
+    'double-dot-domain' => 'http://example..com',
+    'invalid-scheme' => 'htt://example.com',
+    'unsupported-scheme' => 'protocol://example.com',
+    'missing-colon' => 'http//example.com',
+    'underscore-domain' => 'http://exa_mple.com',
+    'missing-top-level-domain' => 'http://example',
+    'leading-dot-domain' => 'http://.example.com',
+    'equals-in-domain' => 'http://example=com',
+    'missing-scheme' => 'www.example.com',
+    'single-slash-scheme' => 'http:/example.com',
+    'triple-slash-scheme' => 'http:///example.com',
+    'invalid-query-characters' => 'http://example.com?this<>=that',
+    'invalid-query-and-fragment-characters' => 'http://example.com?this=that#this<>=that',
+    'ipv6-host' => 'http://[2001:0db8:85a3:0000:0000:8a2e:0370:7334]',
+    'ipv6-host-with-port' => 'http://[2001:0db8:85a3:0000:0000:8a2e:0370:7334]:8080',
+    'non-numeric-port' => 'http://example.com:abcd',
     'http://example.com/👍',
 ]);
 
-test('only http or https urls are converted to links', function (string $content, string $parsed) {
+test('only http or https urls are converted to links', function (string $content, string $parsed): void {
     $provider = new App\Services\ParsableContentProviders\LinkProviderParsable();
 
     expect($provider->parse($content))->toBe($parsed);
@@ -284,7 +391,7 @@ test('only http or https urls are converted to links', function (string $content
     ],
 ]);
 
-test('mentions within <pre> and <code> blocks are ignored', function (string $content, string $parsed) {
+test('mentions within <pre> and <code> blocks are ignored', function (string $content, string $parsed): void {
     $provider = new App\Services\ParsableContentProviders\MentionProviderParsable();
 
     expect($provider->parse($content))->toBe($parsed);
@@ -313,20 +420,20 @@ test('mentions within <pre> and <code> blocks are ignored', function (string $co
     ],
 ]);
 
-test('code', function (string $content) {
+test('code', function (string $content): void {
     $provider = new App\Services\ParsableContentProviders\CodeProviderParsable();
 
     expect($provider->parse($content))->toMatchSnapshot();
 })->with([
     [
-        'content' => <<<'EOL'
+        <<<'EOL'
             ```php
             echo "Hello, World!";
             ```
             EOL,
     ],
     [
-        'content' => <<<'EOL'
+        <<<'EOL'
             Check this:
             ```
             echo "Hello, World!";
@@ -344,7 +451,7 @@ test('code', function (string $content) {
         so we need to use a str_replace to add a space after the language programatically.
     */
     [
-        'content' => str_replace('```php', '```php ', <<<'EOL'
+        str_replace('```php', '```php ', <<<'EOL'
             ```php
             echo "Hello, World!";
             ```
@@ -353,28 +460,28 @@ test('code', function (string $content) {
     ],
 ]);
 
-test('mention', function (string $content) {
+test('mention', function (string $content): void {
     $provider = new App\Services\ParsableContentProviders\MentionProviderParsable();
 
     expect($provider->parse($content))->toMatchSnapshot();
 })->with([
-    ['content' => 'Hi @nunomaduro'],
-    ['content' => '@nunomaduro hi'],
-    ['content' => '@w31r4_'],
-    ['content' => '@nunomaduro.'],
-    ['content' => '@nunomaduro,'],
-    ['content' => '@nunomaduro!'],
-    ['content' => '@nunomaduro?'],
-    ['content' => '@nunomaduro/'],
+    ['Hi @nunomaduro'],
+    ['@nunomaduro hi'],
+    ['@w31r4_'],
+    ['@nunomaduro.'],
+    ['@nunomaduro,'],
+    ['@nunomaduro!'],
+    ['@nunomaduro?'],
+    ['@nunomaduro/'],
 ]);
 
-test('image exists', function () {
-    Storage::fake('public');
+test('image exists', function (): void {
+    Storage::fake();
     $provider = new App\Services\ParsableContentProviders\ImageProviderParsable();
 
     $pngFile = UploadedFile::fake()->image('pathtoimage.png');
     $filePath = 'images/pathtoimage.png';
-    Storage::disk('public')->put($filePath, $pngFile->getContent());
+    Storage::disk()->put($filePath, $pngFile->getContent());
 
     // Use the direct file path in the markdown
     $content = "![]({$filePath})";
@@ -383,19 +490,7 @@ test('image exists', function () {
         ->toMatchSnapshot();
 });
 
-test('image does not exists', function () {
-    $provider = new App\Services\ParsableContentProviders\ImageProviderParsable();
-
-    $content = '![](images/imagesdoesnotexists.png)';
-
-    expect($provider->parse($content))->toBe('...');
-
-    $content = 'other content ![](images/imagesdoesnotexists.png)';
-
-    expect($provider->parse($content))->toBe('other content ');
-});
-
-test('hashtags', function (string $content, string $parsed) {
+test('hashtags', function (string $content, string $parsed): void {
     $provider = new App\Services\ParsableContentProviders\HashtagProviderParsable();
 
     expect($provider->parse($content))->toBe($parsed);

@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 use App\Livewire\Questions\Index;
 use App\Models\Question;
+use App\Models\Repost;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Sequence;
-use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Livewire\Livewire;
 
-test('render', function () {
+test('render', function (): void {
     $user = User::factory()->create();
 
     $component = Livewire::actingAs($user)->test(Index::class, [
@@ -19,13 +19,12 @@ test('render', function () {
     $component->assertOk();
 });
 
-test('render with wrong user id', function () {
-    $component = Livewire::test(Index::class, [
-        'userId' => 123,
-    ]);
-})->throws(ModelNotFoundException::class);
+test('render with wrong user id', function (): void {
+    Livewire::test(Index::class, ['userId' => 123])
+        ->assertNotFound();
+});
 
-test('only renders questions with answers if user is not auth user', function () {
+test('only renders questions with answers if user is not auth user', function (): void {
     $userA = User::factory()->create();
     $userB = User::factory()->create();
 
@@ -63,7 +62,20 @@ test('only renders questions with answers if user is not auth user', function ()
     $component->assertSee($question->content);
 });
 
-test('do not render reported questions', function () {
+test('renders unanswered questions for the profile owner', function (): void {
+    $user = User::factory()->create();
+    $question = Question::factory()->create([
+        'to_id' => $user->id,
+        'answer' => null,
+        'answer_created_at' => null,
+    ]);
+
+    Livewire::actingAs($user)
+        ->test(Index::class, ['userId' => $user->id])
+        ->assertSee($question->content);
+});
+
+test('do not render reported questions', function (): void {
     $user = User::factory()->create([]);
 
     $questions = Question::factory(3)->create([
@@ -80,7 +92,7 @@ test('do not render reported questions', function () {
     }
 });
 
-test('ignore', function () {
+test('ignore', function (): void {
     $user = User::factory()->create();
 
     $question = Question::factory()->create([
@@ -100,7 +112,7 @@ test('ignore', function () {
     expect($question->fresh()->is_ignored)->toBeTrue();
 });
 
-test('ignore auth', function () {
+test('ignore auth', function (): void {
     $userA = User::factory()->create();
     $userB = User::factory()->create();
 
@@ -117,10 +129,10 @@ test('ignore auth', function () {
 
     $component->assertStatus(403);
 
-    expect($question->fresh()->is_ignored)->not->toBeTrue();
+    expect($question->fresh()->is_ignored)->toBeFalse();
 });
 
-test('load more', function () {
+test('load more', function (): void {
     $user = User::factory()->create();
 
     $questions = Question::factory(120)->create([
@@ -144,15 +156,25 @@ test('load more', function () {
     $component->assertSet('perPage', 100);
 });
 
-test('pinned question is displayed at the top', function () {
+test('pinned question is displayed at the top', function (): void {
     $user = User::factory()->create();
+
+    $question = Question::factory()->create(['to_id' => $user->id, 'answer_created_at' => now()]);
+
+    $this->travel(1)->seconds();
 
     $pinnedQuestion = Question::factory()->create([
         'pinned' => true,
         'to_id' => $user->id,
     ]);
 
-    $otherQuestions = Question::factory()->count(5)->create(['to_id' => $user->id, 'answer_created_at' => now()]);
+    $this->travel(1)->seconds();
+
+    $otherQuestion = Question::factory()->create(['to_id' => $user->id, 'answer_created_at' => now()]);
+
+    $this->travel(1)->seconds();
+
+    $anotherQuestion = Question::factory()->create(['to_id' => $user->id, 'answer_created_at' => now()]);
 
     $component = Livewire::actingAs($user)->test(Index::class, [
         'userId' => $user->id,
@@ -160,11 +182,51 @@ test('pinned question is displayed at the top', function () {
 
     $component->assertSeeInOrder([
         $pinnedQuestion->content,
-        ...$otherQuestions->reverse()->map->content->toArray(),
+        $anotherQuestion->content,
+        $otherQuestion->content,
+        $question->content,
     ]);
 });
 
-it('renders the threads in the right order', function () {
+test('reposts of pinned posts remain in the profile feed in chronological order', function (): void {
+    $this->freezeTime();
+    $user = User::factory()->create();
+    $author = User::factory()->create();
+
+    Question::factory()->sharedUpdate()->create([
+        'from_id' => $user->id,
+        'to_id' => $user->id,
+        'answer' => 'My pinned post',
+        'pinned' => true,
+        'updated_at' => now()->subDays(3),
+    ]);
+    $repostedPost = Question::factory()->sharedUpdate()->create([
+        'from_id' => $author->id,
+        'to_id' => $author->id,
+        'answer' => 'Another author pinned post',
+        'pinned' => true,
+    ]);
+    Repost::factory()->create([
+        'user_id' => $user->id,
+        'question_id' => $repostedPost->id,
+        'created_at' => now()->subDays(2),
+    ]);
+    Question::factory()->sharedUpdate()->create([
+        'from_id' => $user->id,
+        'to_id' => $user->id,
+        'answer' => 'My recent post',
+        'updated_at' => now()->subDay(),
+    ]);
+
+    Livewire::actingAs($user)->test(Index::class, ['userId' => $user->id])
+        ->assertSeeInOrder([
+            'My pinned post',
+            'My recent post',
+            'Another author pinned post',
+        ]);
+});
+
+it('renders the threads in the right order', function (): void {
     $anotherUser = User::factory()->create();
     $user = User::factory()->create();
 
@@ -187,11 +249,11 @@ it('renders the threads in the right order', function () {
 
     $questions = Question::factory()
         ->count(4)
-        ->sequence(fn (Sequence $sequence) => ['answer' => $answerForUser.' '.$sequence->index + 1])
+        ->sequence(fn (Sequence $sequence): array => ['answer' => $answerForUser.' '.$sequence->index + 1])
         ->create(['to_id' => $user->id]);
 
     // create a child for each following user's question
-    $questions->each(function (Question $question) {
+    $questions->each(function (Question $question): void {
 
         $this->travel(1)->seconds();
 

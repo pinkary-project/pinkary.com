@@ -1,103 +1,87 @@
-<div class="mb-20 flex flex-col gap-2">
-    @if ($notifications->isNotEmpty())
-        <div class="flex items-center justify-end mb-2">
+<div class="flex flex-1 flex-col">
+    <div class="sticky -top-1 z-30 flex items-center justify-between border-b border-slate-200/70 bg-white px-6 py-4 sm:bg-white/90 sm:py-6 sm:backdrop-blur dark:border-slate-800/30 dark:bg-[#07101f] dark:sm:bg-[#07101f]/95">
+        <h2 class="text-[2rem] font-semibold tracking-tight text-slate-950 dark:text-white">Notifications</h2>
+
+        @if ($notifications->count() > 0)
             <button
-                class="dark:text-slate-400 text-slate-600"
+                class="inline-flex h-8 items-center justify-center rounded-full border border-slate-200/70 bg-white px-3 text-sm font-medium text-slate-600 transition hover:bg-slate-100 hover:text-slate-950 dark:border-slate-800/30 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white"
                 wire:click="ignoreAll('{{ now() }}')"
             >
-                Ignore all
+                <span>Ignore all</span>
             </button>
-        </div>
-    @endif
+        @endif
+    </div>
 
-    @foreach ($notifications as $notification)
-        @php
-            $question = \App\Models\Question::find($notification->data['question_id']);
-            $isMention = $notification->type === 'App\Notifications\UserMentioned';
+    <section class="flex-1 space-y-0">
+        @foreach ($notifications as $notification)
+            @if ($notification->type === 'App\Notifications\UserMentioned')
+                @php
+                    /** @var Question|null $question */
+                    $question = $questions->get($notification->data['question_id'] ?? null);
+                @endphp
 
-            if ($question === null) {
-                $notification->delete();
+                @if ($question !== null)
+                    <x-notifications.item :notification="$notification">
+                        <x-notifications.mention :notification="$notification" :question="$question" />
+                    </x-notifications.item>
+                @endif
+            @elseif (in_array($notification->type, ['App\Notifications\QuestionCreated', 'App\Notifications\QuestionAnswered'], true))
+                @php
+                    /** @var Question|null $question */
+                    $question = $questions->get($notification->data['question_id'] ?? null);
+                @endphp
 
-                continue;
-            }
-        @endphp
+                @if ($question !== null)
+                    <x-notifications.item :notification="$notification">
+                        <x-notifications.question :notification="$notification" :question="$question" :user="$user" />
+                    </x-notifications.item>
+                @endif
+            @elseif ($notification->type === 'App\Notifications\UserFollowed')
+                @php
+                    /** @var User|null $follower */
+                    $follower = $followers->get($notification->data['follower_id'] ?? null);
+                @endphp
 
-        <a
-            href="{{ route('notifications.show', ['notification' => $notification->id]) }}"
-            wire:navigate
-        >
-            <div class="group overflow-hidden rounded-2xl border dark:border-slate-900 border-slate-200 dark:bg-slate-950 bg-slate-50 bg-opacity-80 p-4 transition-colors dark:hover:bg-slate-900 hover:bg-slate-100 hover:cursor-pointer">
-                <div
-                    class="cursor-help text-right text-xs text-slate-400"
-                    title="{{ $notification->created_at->timezone(session()->get('timezone', 'UTC'))->isoFormat('ddd, D MMMM YYYY HH:mm') }}"
-                    datetime="{{ $notification->created_at->timezone(session()->get('timezone', 'UTC'))->toIso8601String() }}"
-                >
-                    {{
-                        $notification->created_at->timezone(session()->get('timezone', 'UTC'))
-                            ->diffForHumans()
-                    }}
+                @if ($follower !== null)
+                    <x-notifications.item :notification="$notification">
+                        <x-notifications.user-followed :notification="$notification" :follower="$follower" />
+                    </x-notifications.item>
+                @endif
+            @elseif ($notification->type === \App\Notifications\QuestionReposted::class)
+                @php
+                    /** @var \App\Models\Question|null $question */
+                    $question = $questions->get($notification->data['question_id'] ?? null);
+                    /** @var \App\Models\Repost|null $repost */
+                    $repost = $reposts->get($notification->data['repost_id'] ?? null);
+                @endphp
+
+                @if ($question !== null && $repost !== null)
+                    <x-notifications.item :notification="$notification">
+                        <x-notifications.reposted
+                            :notification="$notification"
+                            :question="$question"
+                            :repost="$repost"
+                        />
+                    </x-notifications.item>
+                @endif
+            @endif
+        @endforeach
+
+        @if ($notifications->hasPages())
+            <div class="p-4 sm:p-6">{{ $notifications->links() }}</div>
+        @endif
+
+        @if ($notifications->count() === 0)
+            <div class="p-4 sm:p-6">
+                <div class="flex min-h-96 items-center justify-center rounded-md border border-dashed border-slate-300/80 bg-slate-50/70 px-6 text-center dark:border-slate-700/80 dark:bg-slate-900/50">
+                    <div>
+                        <p class="text-lg font-medium text-slate-950 dark:text-white">No pending notifications.</p>
+                        <p class="mt-2 text-sm text-slate-500 dark:text-slate-400">
+                            New replies, mentions, followers, and posts will show up here.
+                        </p>
+                    </div>
                 </div>
-                @if (! $isMention)
-                    @if ($question->parent_id !== null)
-                        <div class="flex items center gap-3 text-sm text-slate-500">
-                            <figure class="{{ $question->from->is_company_verified ? 'rounded-md' : 'rounded-full' }} h-10 w-10 flex-shrink-0 dark:bg-slate-800 bg-slate-50 transition-opacity group-hover:opacity-90">
-                                <img
-                                    src="{{ $question->from->avatar_url }}"
-                                    alt="{{ $question->from->username }}"
-                                    class="{{ $question->from->is_company_verified ? 'rounded-md' : 'rounded-full' }} h-10 w-10"
-                                />
-                            </figure>
-                            <p>{{ $question->from->name }} commented on your {{ $question->parent->parent_id !== null ? 'comment' : ($question->parent->isSharedUpdate() ? 'Update' : 'Answer') }}:
-                        </div>
-                    @elseif ($question->from->is(auth()->user()) && $question->answer !== null)
-                        <div class="flex items-center gap-3 text-sm text-slate-500">
-                            <figure class="{{ $question->to->is_company_verified ? 'rounded-md' : 'rounded-full' }} h-10 w-10 flex-shrink-0 dark:bg-slate-800 bg-slate-50 transition-opacity group-hover:opacity-90">
-                                <img
-                                    src="{{ $question->to->avatar_url }}"
-                                    alt="{{ $question->to->username }}"
-                                    class="{{ $question->to->is_company_verified ? 'rounded-md' : 'rounded-full' }} h-10 w-10"
-                                />
-                            </figure>
-                            <p>{{ $question->to->name }} answered your {{ $question->anonymously ? 'anonymous' : '' }} question:</p>
-                        </div>
-                    @else
-                        @if ($question->anonymously)
-                            <div class="flex items-center gap-3 text-sm text-slate-500">
-                                <div class="border-1 flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full border border-dashed border-slate-400">
-                                    <span>?</span>
-                                </div>
-                                <p>Someone asked you anonymously:</p>
-                            </div>
-                        @else
-                            <div class="flex items-center gap-3 text-sm text-slate-500">
-                                <figure class="{{ $question->from->is_company_verified ? 'rounded-md' : 'rounded-full' }} h-10 w-10 flex-shrink-0 dark:bg-slate-800 bg-slate-50 transition-opacity group-hover:opacity-90">
-                                    <img
-                                        src="{{ $question->from->avatar_url }}"
-                                        alt="{{ $question->from->username }}"
-                                        class="{{ $question->from->is_company_verified ? 'rounded-md' : 'rounded-full' }} h-10 w-10"
-                                    />
-                                </figure>
-                                <p><span class="dark:text-white text-black">{{ $question->from->name }}</span> asked you:</p>
-                            </div>
-                        @endif
-                    @endif
-                @elseif ($question->parent !== null)
-                    <p class="text-sm text-slate-500">You have been mentioned in a comment by {{ '@' . $question->to->username }}</p>
-                @else
-                    <p class="text-sm text-slate-500">You have been mentioned in a {{ $question->isSharedUpdate() ? 'update by @'.$question->to->username : 'question:'}}</p>
-                @endif
-                @if(!$question->isSharedUpdate())
-                    <p class="mt-2 dark:text-slate-200 text-slate-800">
-                        {!! $question->content !!}
-                    </p>
-                @endif
             </div>
-        </a>
-    @endforeach
-
-    @if ($notifications->isEmpty())
-        <div class="rounded-lg">
-            <p class="text-slate-400">No pending notifications.</p>
-        </div>
-    @endif
+        @endif
+    </section>
 </div>

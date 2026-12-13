@@ -1,11 +1,20 @@
 <x-app-layout>
-    <x-slot name="title">Recent posts with <span class="text-blue-500">#{{ $hashtag }}</span></x-slot>
+    <section class="flex flex-1 flex-col border-x border-b border-slate-200 bg-white/80 dark:border-slate-700/50 dark:bg-[#07101f]/95">
+        <div class="sticky -top-1 z-30 flex flex-col gap-2 border-b border-slate-200/70 bg-white px-6 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:bg-white/90 sm:py-6 sm:backdrop-blur dark:border-slate-800/30 dark:bg-[#07101f] dark:sm:bg-[#07101f]/95">
+            <div>
+                <p class="text-sm font-medium text-slate-500 dark:text-slate-400">Hashtag</p>
+                <h2 class="mt-1 text-[2rem] font-semibold tracking-tight text-slate-950 dark:text-white">
+                    #{{ $hashtag }}
+                </h2>
+            </div>
 
-    <div class="flex flex-col items-center justify-center">
-        <div class="w-full max-w-md overflow-hidden rounded-lg px-2 dark:shadow-md sm:px-0">
             <x-home-menu></x-home-menu>
-
-            <livewire:home.feed :hashtag="$hashtag" />
         </div>
-    </div>
+
+        <div class="flex flex-1 flex-col space-y-0">
+            <div class="flex-1">
+                <livewire:home.feed :hashtag="$hashtag" />
+            </div>
+        </div>
+    </section>
 </x-app-layout>
