@@ -18,9 +18,9 @@ return new class extends Migration
             $table->foreignUuid('question_id')->nullable()->after('poll_option_id');
         });
 
-        DB::table('poll_votes')
-            ->join('poll_options', 'poll_options.id', '=', 'poll_votes.poll_option_id')
-            ->update(['poll_votes.question_id' => DB::raw('poll_options.question_id')]);
+        DB::table('poll_votes')->update([
+            'question_id' => DB::raw('(select question_id from poll_options where poll_options.id = poll_votes.poll_option_id)'),
+        ]);
 
         Schema::table('poll_votes', function (Blueprint $table): void {
             $table->foreignUuid('question_id')->nullable(false)->change();
