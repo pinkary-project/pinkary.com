@@ -8,6 +8,24 @@
 }"
     @endif
 >
+    @if (auth()->check() && (auth()->user()->isBlocking($user) || auth()->user()->isBlockedBy($user)))
+        <div class="flex flex-col items-center justify-center py-20 text-center">
+            <div class="mb-4 rounded-full bg-slate-200 p-6 dark:bg-slate-800">
+                <x-heroicon-o-no-symbol class="size-12 text-slate-400" />
+            </div>
+            <h2 class="text-2xl font-bold">User Blocked</h2>
+            <p class="mt-2 text-slate-500">You cannot view this profile because of a block.</p>
+            @if (auth()->user()->isBlocking($user))
+                <button
+                    type="button"
+                    wire:click="unblock({{ $user->id }})"
+                    class="mt-6 rounded-lg bg-red-600 px-4 py-2 font-bold text-white hover:bg-red-700"
+                >
+                    Unblock {{ '@'.$user->username }}
+                </button>
+            @endif
+        </div>
+    @else
     @if (auth()->user()?->is($user))
         <x-modal-qr-code />
     @endif
@@ -99,6 +117,27 @@
                         Follow
                     </button>
                 @endif
+                @auth
+                    <x-dropdown align="right" width="48">
+                        <x-slot name="trigger">
+                            <button
+                                type="button"
+                                aria-label="Profile options"
+                                class="flex size-10 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
+                            >
+                                <x-heroicon-o-ellipsis-horizontal class="size-5" />
+                            </button>
+                        </x-slot>
+                        <x-slot name="content">
+                            <x-dropdown-button
+                                wire:click="block({{ $user->id }})"
+                                class="text-red-600 dark:text-red-400"
+                            >
+                                {{ __('Block User') }}
+                            </x-dropdown-button>
+                        </x-slot>
+                    </x-dropdown>
+                @endauth
             </div>
         @endif
 
@@ -320,8 +359,6 @@
                     @endforeach
                 </ul>
 
-                </ul>
-
                 <x-links.delete-modal />
 
                 <x-modal name="link-edit-modal" maxWidth="2xl">
@@ -405,5 +442,6 @@
                 </div>
             </div>
         </div>
+    @endif
     @endif
 </div>

@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Livewire\Autocomplete;
 use App\Services\Autocomplete as AutocompleteService;
 use App\Services\Autocomplete\Result;
+use App\Services\Autocomplete\Types\Mentions;
 use Illuminate\Support\Collection;
 use Livewire\Livewire;
 
@@ -99,6 +100,20 @@ test('autocomplete renders all matching mention results', function (): void {
     $component->set('query', 'ma');
 
     $component->assertSeeInOrder(['Maria', 'Matt']);
+});
+
+test('mention search excludes users blocked by or blocking the search user', function (): void {
+    $searchUser = App\Models\User::factory()->create(['username' => 'mention-search-user']);
+    $blockedUser = App\Models\User::factory()->create(['username' => 'mention-blocked-user']);
+    $blockingUser = App\Models\User::factory()->create(['username' => 'mention-blocking-user']);
+    $visibleUser = App\Models\User::factory()->create(['username' => 'mention-visible-user']);
+
+    $searchUser->blocks()->attach($blockedUser);
+    $blockingUser->blocks()->attach($searchUser);
+
+    $results = (new Mentions)->search('mention-', $searchUser->id);
+
+    expect($results->pluck('id')->all())->toBe([$visibleUser->id]);
 });
 
 test('autocompleteResults returns empty collection when no matched types are set', function (): void {

@@ -11,6 +11,7 @@ use App\Models\Scopes\WhereNotModerated;
 use App\Models\User;
 use App\Queries\Feeds\UserQuestionsFeed;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
@@ -41,6 +42,10 @@ final class Index extends Component
         $questions = new UserQuestionsFeed($user, $request->user()?->id)
             ->builder(includePinned: false)
             ->simplePaginate($this->perPage);
+
+        if (Auth::check() && (Auth::user()->isBlocking($user) || Auth::user()->isBlockedBy($user))) {
+            return view('livewire.empty');
+        }
 
         return view('livewire.questions.index', [
             'user' => $user,

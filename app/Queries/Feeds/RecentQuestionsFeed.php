@@ -8,6 +8,7 @@ use App\Models\Question;
 use App\Models\Repost;
 use App\Models\Scopes\WhereNotModerated;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Auth;
 
 final readonly class RecentQuestionsFeed
 {
@@ -29,7 +30,17 @@ final readonly class RecentQuestionsFeed
             ->selectRaw('questions.id as question_id')
             ->selectRaw('NULL as repost_id, NULL as reposted_by_id')
             ->whereNotNull('answer')
-            ->tap(new WhereNotModerated);
+            ->tap(new WhereNotModerated)
+            ->when(Auth::check(), function (Builder $query): void {
+                /** @var \App\Models\User $user */
+                $user = Auth::user();
+                $blockedIds = $user->blocks()->pluck('blocked_id');
+                $blockerIds = $user->blockedBy()->pluck('user_id');
+                $excludedIds = $blockedIds->merge($blockerIds)->unique();
+
+                $query->whereNotIn('to_id', $excludedIds)
+                    ->whereNotIn('from_id', $excludedIds);
+            });
 
         if ($this->hashtag !== null && $this->hashtag !== '') {
             return $questions

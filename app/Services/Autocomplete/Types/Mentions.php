@@ -40,7 +40,15 @@ final readonly class Mentions extends Type
 
         return Collection::make(
             User::query()
-                ->when($userId, fn (Builder $constraint, string|int $id) => $constraint->whereKeyNot($id))
+                ->when($userId, function (Builder $constraint, string|int $id): void {
+                    $user = User::findOrFail($id);
+                    $blockedIds = $user->blocks()->pluck('blocked_id');
+                    $blockerIds = $user->blockedBy()->pluck('user_id');
+                    $excludedIds = $blockedIds->merge($blockerIds)->unique();
+
+                    $constraint->whereKeyNot($id)
+                        ->whereNotIn('id', $excludedIds);
+                })
                 ->whereNotNull('email_verified_at')
                 ->where(fn (Builder $groupedConstraint) => $groupedConstraint
                     ->where('name', 'like', "{$query}%")
